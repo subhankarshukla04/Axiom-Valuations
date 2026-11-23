@@ -1,11 +1,13 @@
 // Snapshot of the demo's AAPL valuation (seed, valuation_results id 1), $ billions.
-export const AAPL_AS_OF = '21 Nov 2026'
+export const AAPL_AS_OF = '23 Nov 2026'
 export const AAPL_SNAPSHOT = {
   taxPct: '17.0%',
-  waccPct: '10.2%',
+  waccPct: '10.25%',
   ebitMarginPct: '33.0%',
-  terminalGrowthPct: '2.8%',
-  dcfPerShare: '$152.83',
+  terminalGrowthPct: '2.5%',
+  dcfPerShare: '$147.43',
+  impliedGrowthPct: '37.8%',
+  consensusGrowthPct: '10.3%',
   price: '$342.56',
 }
 
@@ -19,13 +21,13 @@ export const SHEET_ROWS = ['Growth', 'Discount', 'Revenue', 'EBIT', 'NOPAT', 'FC
 const L = (c: number) => SHEET_COLS[c]
 const prev = (c: number) => L(c - 1)
 
-const growth = ['8.1%', '8.1%', '6.4%', '6.4%', '4.6%']
-const disc = ['0.907', '0.823', '0.747', '0.678', '0.615']
-const rev = ['517.7', '559.8', '595.4', '633.2', '662.1']
-const ebit = ['170.9', '184.8', '196.5', '209.0', '218.6']
-const nopat = ['141.9', '153.4', '163.1', '173.5', '181.4']
-const fcf = ['141.4', '153.5', '163.9', '175.1', '183.8']
-const pv = ['128.3', '126.4', '122.5', '118.7', '113.0']
+const growth = ['10.3%', '8.1%', '7.4%', '6.7%', '6.0%']
+const disc = ['0.952', '0.864', '0.784', '0.711', '0.645']
+const rev = ['528.2', '571.1', '613.5', '654.7', '694.1']
+const ebit = ['174.4', '188.5', '202.5', '216.1', '229.1']
+const nopat = ['144.7', '156.5', '168.1', '179.4', '190.2']
+const fcf = ['144.3', '156.6', '168.9', '181.0', '192.7']
+const pv = ['137.4', '135.3', '132.4', '128.7', '124.2']
 
 // rows 2..8 (sheet row numbers), columns B..G (index 1..6)
 export const SHEET: Record<string, Cell> = {}
@@ -36,8 +38,8 @@ put('B5', '158.1', 'input', 'input: EBITDA 171.5 − D&A 13.4 (Yahoo Finance)')
 for (let i = 0; i < 5; i++) {
   const c = i + 2
   const k = L(c)
-  put(`${k}2`, growth[i], 'input', `input: growth, year ${i + 1}`)
-  put(`${k}3`, disc[i], 'calc', `${k}3 = 1 / (1 + WACC ${AAPL_SNAPSHOT.waccPct})^${i + 1}`)
+  put(`${k}2`, growth[i], 'input', `input: growth, year ${i + 1}${i < 2 ? ' (analyst consensus)' : ' (fading to terminal)'}`)
+  put(`${k}3`, disc[i], 'calc', `${k}3 = 1 / (1 + WACC ${AAPL_SNAPSHOT.waccPct})^${i + 0.5}  (mid-year)`)
   put(`${k}4`, rev[i], 'calc', `${k}4 = ${prev(c)}4 × (1 + ${k}2)`)
   put(`${k}5`, ebit[i], 'calc', `${k}5 = ${k}4 × EBIT margin ${AAPL_SNAPSHOT.ebitMarginPct}`)
   put(`${k}6`, nopat[i], 'calc', `${k}6 = ${k}5 × (1 − tax ${AAPL_SNAPSHOT.taxPct})`)

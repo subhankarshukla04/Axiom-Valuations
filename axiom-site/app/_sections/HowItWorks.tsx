@@ -7,7 +7,7 @@ const STEPS = [
   {
     n: '02',
     t: 'Axiom runs the model.',
-    b: 'It projects 10 years of free cash flow, discounts them, adds terminal value and cash, subtracts debt, and divides by shares. EV/EBITDA and P/E are computed too, and shown next to the DCF. The final price is 100% DCF; multiples are shown beside it, not blended in.',
+    b: 'It projects 10 years of free cash flow from consensus growth, discounts them at a WACC built from Damodaran industry betas and his monthly implied equity risk premium, adds a terminal value that charges reinvestment for growth, then adds cash, subtracts debt and divides by shares. EV/EBITDA and P/E are computed too, and shown next to the DCF. The final price is 100% DCF; multiples are shown beside it, not blended in.',
   },
   {
     n: '03',
@@ -39,10 +39,10 @@ export function HowItWorks() {
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">Step 03, in numbers</p>
             <h3 className="mt-3 text-xl font-semibold tracking-tight">A range, set against the price.</h3>
             <p className="mt-3 leading-relaxed text-muted">
-              DCF value per share for three of the 12 samples, as of 21 Nov 2026. Bear moves the discount rate up 1 point, terminal growth down 1 point and first-year growth down 25%. Bull is the reverse.
+              DCF value per share for three of the 12 samples, as of 23 Nov 2026. Bear moves the discount rate up 1 point, terminal growth down 1 point and first-year growth down 25%. Bull is the reverse.
             </p>
             <p className="mt-3 leading-relaxed text-muted">
-              Apple&apos;s price sits above its bull case. That is the known tilt of the model, covered under Limits.
+              Apple&apos;s price sits above even its bull case: it needs about 38% revenue growth next year to hold up, against 10% consensus. Nvidia sits at the bottom of its range, because the market doesn&apos;t believe consensus. Each DCF page shows that implied growth.
             </p>
           </div>
           <FootballField />

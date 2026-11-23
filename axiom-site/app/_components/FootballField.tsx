@@ -1,11 +1,11 @@
 const DATA = [
-  { t: 'AAPL', bear: 113.49, base: 152.83, bull: 222.24, price: 342.56 },
-  { t: 'XOM', bear: 109.16, base: 140.84, bull: 202.61, price: 159.99 },
-  { t: 'NVDA', bear: 65.04, base: 117.51, bull: 217.72, price: 125.53 },
+  { t: 'AAPL', bear: 112.07, base: 147.43, bull: 206.79, price: 342.56 },
+  { t: 'XOM', bear: 97.33, base: 116.04, bull: 145.59, price: 159.99 },
+  { t: 'NVDA', bear: 129.25, base: 263.91, bull: 557.86, price: 125.53 },
 ]
 const X0 = 52
 const W = 292
-const MAX = 360
+const MAX = 600
 const x = (v: number) => X0 + (v / MAX) * W
 const ROW = 62
 const money = (v: number) => `$${v.toFixed(0)}`
@@ -19,7 +19,7 @@ export function FootballField() {
         <desc id="ff-d">
           {DATA.map((d) => `${d.t}: bear ${money(d.bear)}, base ${money(d.base)}, bull ${money(d.bull)}, price ${money(d.price)}.`).join(' ')}
         </desc>
-        {[0, 100, 200, 300].map((g) => (
+        {[0, 200, 400, 600].map((g) => (
           <g key={g}>
             <line x1={x(g)} x2={x(g)} y1={4} y2={DATA.length * ROW} className="stroke-line" strokeWidth={1} />
             <text x={x(g)} y={h - 6} textAnchor="middle" className="fill-muted" fontSize={9}>{`$${g}`}</text>

@@ -1,6 +1,6 @@
-// Generated from valuation/config/subsector_tags.json and terminal_growth.json (2026-11-21).
+// Generated from valuation/config/subsector_tags.json and terminal_growth.json (2026-11-23).
 export const TICKER_COUNT = 285
-export const TAG_COUNT = 53
+export const TAG_COUNT = 54
 export const DEFAULT_G = 2.5
 export const G_MIN = 0.5
 export const G_MAX = 3.0
@@ -39,9 +39,16 @@ export const SUBSECTORS: SubSector[] = [
  {
   "tag": "cloud_software",
   "g": 2.8,
-  "n": 2,
+  "n": 1,
   "ex": [
-   "MSFT",
+   "MSFT"
+  ]
+ },
+ {
+  "tag": "consumer_hardware",
+  "g": 2.5,
+  "n": 1,
+  "ex": [
    "AAPL"
   ]
  },
@@ -125,8 +132,6 @@ export const SUBSECTORS: SubSector[] = [
   "n": 9,
   "ex": [
    "RIVN",
-   "UBER",
-   "PLTR",
    "PATH"
   ]
  },
@@ -568,6 +573,7 @@ const TAG_LABELS: Record<string, string> = {
   music_platform: "Music platforms",
   security_cloud: "Cloud security",
   cloud_software: "Cloud software",
+  consumer_hardware: "Consumer hardware",
   digital_platform: "Digital platforms",
   ecommerce_cloud: "E-commerce + cloud",
   fabless_semi: "Fabless chip designers",
@@ -575,7 +581,7 @@ const TAG_LABELS: Record<string, string> = {
   biotech_device: "Biotech + medical devices",
   data_analytics: "Data + analytics",
   exchange: "Exchanges",
-  growth_loss: "Loss-making growth",
+  growth_loss: "Loss-making growth (a DCF once profitable)",
   luxury_brand: "Luxury brands",
   mature_semi: "Mature chipmakers",
   membership_retail: "Membership retail",
