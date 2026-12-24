@@ -1,250 +1,122 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, Github } from 'lucide-react'
-import { SiteHeader, SiteFooter, BackLink, GH_URL } from '../_components/SiteChrome'
+import { Reveal } from '../_components/Reveal'
+import { SectionHead } from '../_components/SectionHead'
+import { SiteHeader, SiteFooter } from '../_components/SiteChrome'
+import { APP_URL, GH_URL } from '../_lib/site'
+import { SUBSECTORS, tagLabel, TAG_COUNT, TICKER_COUNT, DEFAULT_G, G_MIN, G_MAX } from '../_lib/subsectors'
 
 export const metadata: Metadata = {
-  title: 'Archetypes | AXIOM',
-  description:
-    'The 9-archetype router: why different businesses get different valuation math, and the boundary calls that decide which framework a company gets.',
+  title: 'Archetypes: how Axiom sorts companies | Axiom',
+  description: `Axiom tags ${TICKER_COUNT} US tickers into ${TAG_COUNT} sub-sectors before any math runs. Each tag has its own terminal growth rate, from ${G_MIN.toFixed(1)}% to ${G_MAX.toFixed(1)}%.`,
 }
 
-type Archetype = {
-  name: string
-  tag: string
-  pattern: string
-  approach: string
-  terminal: string
-  example: string
-}
 
-// Criteria, terminal-growth, and examples are lifted from
-// INVESTMENT_BANKING_METHODOLOGY.md (the router's own classification rules).
-const ARCHETYPES: Archetype[] = [
+const CALLS = [
   {
-    name: 'Hyper-Growth',
-    tag: 'HYPER_GROWTH',
-    pattern: 'Growth > 30%, margins still negative.',
-    approach: 'Revenue multiples, not DCF. Earnings are too early to discount.',
-    terminal: '4.0%',
-    example: 'Uber / DoorDash-style land-grab',
-  },
-  {
-    name: 'Growth',
-    tag: 'GROWTH',
-    pattern: 'Growth 15-30%, margins > 5%.',
-    approach: 'Standard DCF with a growth premium and slow decay.',
-    terminal: '3.5%',
-    example: 'NVIDIA, Microsoft',
-  },
-  {
-    name: 'Stable Growth',
-    tag: 'STABLE_GROWTH',
-    pattern: 'Growth 8-15%, strong margins > 15%.',
-    approach: 'Traditional DCF, the textbook compounder case.',
-    terminal: '3.0%',
-    example: 'Apple, Alphabet',
-  },
-  {
-    name: 'Mature',
-    tag: 'MATURE',
-    pattern: 'Growth < 8%, profitable > 10% margin.',
-    approach: 'FCF focus, lower growth assumptions, faster decay.',
-    terminal: '2.0%',
-    example: 'Coca-Cola',
-  },
-  {
-    name: 'Cyclical',
-    tag: 'CYCLICAL',
-    pattern: 'Cyclical sector with volatile through-cycle margins.',
-    approach: 'Normalize to through-cycle metrics, never on the peak.',
-    terminal: '2.0%',
-    example: 'Auto OEMs, airlines',
-  },
-  {
-    name: 'High CapEx',
-    tag: 'HIGH_CAPEX',
-    pattern: 'CapEx > 25% of revenue.',
-    approach: 'Normalize to steady-state maintenance CapEx (~60% of current).',
-    terminal: '3.0%',
-    example: 'Utilities, semis mid-buildout',
-  },
-  {
-    name: 'Distressed',
-    tag: 'DISTRESSED',
-    pattern: 'Negative / very low margins, declining revenue.',
-    approach: 'Normalize to industry averages; discount current earnings entirely.',
-    terminal: '2.0%',
-    example: 'Intel (current)',
-  },
-  {
-    name: 'Turnaround',
-    tag: 'TURNAROUND',
-    pattern: 'Depressed metrics, but a credible recovery path.',
-    approach: 'Normalized margins plus an explicit turnaround discount.',
-    terminal: '2.0%',
-    example: 'Intel fab transition',
-  },
-  {
-    name: 'Financial',
-    tag: 'FINANCIAL',
-    pattern: 'Financial-services business model.',
-    approach: 'P/B and ROE framework. A bank has no free cash flow to DCF.',
-    terminal: 'P/B · ROE',
-    example: 'JPMorgan, Goldman',
-  },
-]
-
-type Boundary = {
-  ticker: string
-  looks: string
-  routes: string
-  because: string
-  source: string
-}
-
-// The boundary calls are the point of the page: two archetypes are always
-// plausible; the router has to pick one, and the pick changes the number.
-const BOUNDARIES: Boundary[] = [
-  {
-    ticker: 'GFL',
-    looks: 'a defensive waste hauler: contracted municipal volumes, 6%+ pricing power, recession-resistant tonnage.',
-    routes: 'CYCLICAL, not defensive-stable.',
+    who: 'A bank',
+    tags: 'commercial_bank, invest_bank',
+    looks: 'a steady compounder with a fat margin and a dividend. Every screen wants to DCF it.',
+    routes: 'Priced on earnings (P/E), not a DCF.',
     because:
-      'GFL trades on defensive volumes but carries a cyclical balance sheet: ~4.0x net leverage, an M&A-driven growth engine, capex-intensive operations. The router credits the pricing durability but discounts for the leverage and execution risk. It lands fair value at $41.44, right on top of the ~$40 price, which is the honest read: fundamentals are fairly valued, the Street’s extra upside is an event bet.',
-    source: 'live AXIOM run, gfl_facts.md',
+      'Deposits are not debt, loans are not capex, and free cash flow has no clean meaning when the balance sheet is the business. A DCF on a bank gives a confident, wrong number. Banks are priced on P/E instead, because Axiom does not store book value.',
   },
   {
-    ticker: 'A bank',
-    looks: 'a Mature compounder: ~7% growth, a fat ~29% margin, steady dividends. Every screen wants to DCF it.',
-    routes: 'FINANCIAL, not Mature.',
+    who: 'Intel',
+    tags: 'IDM_semi vs mature_semi',
+    looks: 'a broken mature chip company. Value it on what it earns today and it screens as nearly worthless.',
+    routes: 'Tagged IDM_semi, not mature_semi.',
     because:
-      'You cannot DCF a bank. Deposits are not debt, loans are not capex, and “free cash flow” has no clean meaning when the balance sheet is the business. Routing a bank to a DCF produces a confident, wrong number. FINANCIAL swaps in a P/B and ROE framework instead, the multiple that actually governs how banks are valued.',
-    source: 'methodology doc, Financial archetype',
+      'Intel makes its own chips, as STMicroelectronics does, so it sits with the other integrated manufacturers and not with Qualcomm, Texas Instruments or Analog Devices. The tag sets its terminal growth and its peer multiples.',
   },
   {
-    ticker: 'Intel',
-    looks: 'a broken Mature business: 2.3% margin, -5% growth. Value it on what it earns today and it screens as nearly worthless.',
-    routes: 'DISTRESSED / TURNAROUND, not Mature.',
+    who: 'Tesla and Ford',
+    tags: 'story_auto vs auto_legacy',
+    looks: 'two car makers. One tag would be simpler.',
+    routes: 'Tesla is story_auto. Ford, GM, Toyota and Honda are auto_legacy.',
     because:
-      'The margin is depressed by a fab buildout, not by permanent decline. Valuing on trough earnings understates the business; the router normalizes EBITDA toward the ~25% industry level and CapEx toward ~12% maintenance, then applies a turnaround discount. The whole call hinges on one question, whether the depression is temporary or structural, and the archetype is where you answer it out loud.',
-    source: 'methodology doc, Intel example',
+      'A car maker valued on a legacy auto basis gets a legacy auto growth rate. Splitting the group lets the terminal rate and multiples differ. It is also a judgment call, and a different call would change the answer.',
   },
 ]
 
 export default function ArchetypesPage() {
   return (
     <>
-      <SiteHeader active="/archetypes" />
-      <main className="pt-14">
-        {/* HERO */}
-        <section className="px-6 lg:px-8 pt-24 pb-16">
-          <div className="max-w-5xl mx-auto">
-            <div className="mb-8 fade-up"><BackLink /></div>
-            <p className="label mb-4 fade-up" style={{ color: 'var(--accent)' }}>Archetype Router</p>
-            <h1
-              className="font-display font-bold tracking-[-0.025em] mb-8 fade-up max-w-[16ch]"
-              style={{ fontSize: 'clamp(2.25rem, 5vw, 3.75rem)', lineHeight: 1.04 }}
-            >
-              Different businesses get different math.
-            </h1>
-            <p className="max-w-2xl text-base sm:text-lg leading-relaxed fade-up" style={{ color: 'var(--t-med)' }}>
-              Before AXIOM discounts a single cash flow, it decides <em style={{ color: 'var(--t-hi)', fontStyle: 'normal' }}>what kind of company</em> it is looking at.
-              Nine archetypes, each with its own formula, decay schedule, and terminal growth. A hyper-growth name gets
-              revenue multiples; a bank gets P/B; a cyclical gets normalized through the cycle. The interesting part is not
-              the nine buckets. It is the calls at the boundary between two of them.
-            </p>
-          </div>
+      <SiteHeader />
+      <main id="main">
+        <section className="wrap pt-12 pb-4 sm:pt-20">
+          <p className="eyebrow mb-5"><span aria-hidden className="eyebrow-rule" />Archetypes</p>
+          <h1 className="max-w-3xl text-[2.4rem] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-6xl">Different businesses get different math.</h1>
+          <p className="mt-6 max-w-prose text-lg leading-relaxed text-muted">
+            Before Axiom discounts a single cash flow, it decides what kind of company it is looking at. A bank gets price-to-earnings. A REIT gets price-to-FFO.
+            Utilities get a dividend model. The sorting is the part most tools skip, and the part where one wrong call changes the answer most.
+          </p>
+          <dl className="mt-10 grid max-w-2xl grid-cols-3 divide-x divide-line border border-line bg-surface">
+            <div className="px-4 py-4"><dt className="font-mono text-[11px] uppercase tracking-wider text-muted">Tickers tagged</dt><dd className="num mt-1 text-2xl font-medium">{TICKER_COUNT}</dd></div>
+            <div className="px-4 py-4"><dt className="font-mono text-[11px] uppercase tracking-wider text-muted">Sub-sector tags</dt><dd className="num mt-1 text-2xl font-medium">{TAG_COUNT}</dd></div>
+            <div className="px-4 py-4"><dt className="font-mono text-[11px] uppercase tracking-wider text-muted">Terminal growth</dt><dd className="num mt-1 whitespace-nowrap text-lg font-medium sm:text-2xl">{G_MIN.toFixed(1)}&ndash;{G_MAX.toFixed(1)}%</dd></div>
+          </dl>
         </section>
 
-        {/* THE NINE */}
-        <section className="px-6 lg:px-8 py-20" style={{ borderTop: '1px solid var(--border)' }}>
-          <div className="max-w-6xl mx-auto">
-            <p className="label mb-4" style={{ color: 'var(--accent)' }}>The nine</p>
-            <h2 className="font-display font-bold tracking-[-0.025em] mb-3" style={{ fontSize: 'clamp(1.75rem, 4vw, 2.75rem)' }}>
-              One router, nine frameworks.
-            </h2>
-            <p className="text-sm sm:text-base max-w-2xl mb-12" style={{ color: 'var(--t-med)' }}>
-              Pattern in, framework out. Terminal growth shown per archetype, the single assumption that moves a DCF most.
-            </p>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {ARCHETYPES.map((a) => (
-                <div key={a.tag} className="card p-5 flex flex-col">
-                  <div className="flex items-baseline justify-between gap-3 mb-3">
-                    <h3 className="text-lg font-semibold tracking-[-0.01em]" style={{ color: 'var(--t-hi)' }}>{a.name}</h3>
-                    <span
-                      className="font-mono text-[10px] px-2 py-0.5 rounded shrink-0"
-                      style={{ color: 'var(--accent)', background: 'var(--accent-10)', border: '1px solid var(--accent-20)' }}
-                    >
-                      g&nbsp;{a.terminal}
-                    </span>
-                  </div>
-                  <p className="text-sm leading-relaxed mb-3" style={{ color: 'var(--t-hi)' }}>{a.pattern}</p>
-                  <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--t-med)' }}>{a.approach}</p>
-                  <div className="mt-auto flex items-center justify-between gap-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-                    <span className="font-mono text-[10px] tracking-wide" style={{ color: 'var(--t-low)' }}>{a.tag}</span>
-                    <span className="text-xs text-right" style={{ color: 'var(--t-low)' }}>{a.example}</span>
-                  </div>
+        <section className="wrap pt-24" aria-labelledby="calls-h">
+          <Reveal>
+          <SectionHead n="01" label="Boundary calls" id="calls-h" title="Where the classification actually matters." intro="Two tags are often plausible, and the router has to pick one. Three examples." />
+          <div className="grid gap-4">
+            {CALLS.map((c) => (
+              <article key={c.who} className="card grid gap-3 p-5 lg:grid-cols-[14rem_1fr] lg:gap-8">
+                <div>
+                  <h3 className="text-lg font-semibold">{c.who}</h3>
+                  <p className="num mt-1 text-xs text-accent">{c.tags}</p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* BOUNDARY CALLS */}
-        <section className="px-6 lg:px-8 py-24" style={{ borderTop: '1px solid var(--border)' }}>
-          <div className="max-w-5xl mx-auto">
-            <p className="label mb-4" style={{ color: 'var(--accent)' }}>Boundary calls</p>
-            <h2 className="font-display font-bold tracking-[-0.025em] mb-5" style={{ fontSize: 'clamp(1.75rem, 4vw, 2.75rem)' }}>
-              Where the classification actually matters.
-            </h2>
-            <p className="text-base sm:text-lg max-w-2xl mb-16" style={{ color: 'var(--t-med)' }}>
-              A clean case routes itself. The names worth arguing about sit between two archetypes, and the pick changes the
-              answer by more than the discount rate ever will. Three of them:
-            </p>
-
-            <div className="space-y-14">
-              {BOUNDARIES.map((b) => (
-                <div key={b.ticker} className="grid lg:grid-cols-12 gap-6 lg:gap-10 pb-14" style={{ borderBottom: '1px solid var(--border)' }}>
-                  <div className="lg:col-span-3">
-                    <p className="font-display font-bold text-2xl mb-2" style={{ color: 'var(--t-hi)' }}>{b.ticker}</p>
-                    <p className="font-mono text-[10px] tracking-wide" style={{ color: 'var(--accent)' }}>{b.routes}</p>
-                  </div>
-                  <div className="lg:col-span-9 space-y-4">
-                    <p className="text-sm sm:text-base leading-relaxed">
-                      <span className="font-mono text-xs mr-2" style={{ color: 'var(--t-low)' }}>LOOKS LIKE</span>
-                      <span style={{ color: 'var(--t-med)' }}>{b.looks}</span>
-                    </p>
-                    <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--t-hi)' }}>{b.because}</p>
-                    <p className="font-mono text-[10px]" style={{ color: 'var(--t-low)' }}>source · {b.source}</p>
-                  </div>
+                <div className="space-y-2 leading-relaxed">
+                  <p className="text-muted"><span className="font-semibold text-ink">Looks like </span>{c.looks}</p>
+                  <p><span className="font-semibold">Routes to: </span>{c.routes}</p>
+                  <p className="text-muted">{c.because}</p>
                 </div>
-              ))}
-            </div>
+              </article>
+            ))}
           </div>
+          </Reveal>
         </section>
 
-        {/* CTA */}
-        <section className="px-6 lg:px-8 py-24" style={{ borderTop: '1px solid var(--border)' }}>
-          <div className="max-w-4xl mx-auto">
-            <h2 className="font-display font-bold tracking-[-0.025em] mb-6" style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.5rem)' }}>
-              See a boundary call run end to end.
-            </h2>
-            <p className="text-base sm:text-lg mb-10 max-w-xl" style={{ color: 'var(--t-med)' }}>
-              GFL is the worked example: the full path from archetype decision to a bear / base / bull fair value.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/examples" className="btn-primary">
-                Worked examples
-                <ArrowRight size={14} />
-              </Link>
-              <a href={GH_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-                <Github size={14} />
-                The router in code
-                <ArrowUpRight size={14} />
-              </a>
-            </div>
+        <section className="wrap pt-24" aria-labelledby="table-h">
+          <Reveal>
+          <SectionHead n="02" label={`All ${TAG_COUNT} tags`} id="table-h" title="Terminal growth by sub-sector" />
+          <p className="-mt-6 mb-6 max-w-prose leading-relaxed text-muted">
+            Rates come from the app&apos;s terminal growth config. Any tag without a rate falls back to {DEFAULT_G.toFixed(1)}%. The DCF then caps the rate at the lower
+            of 3% and the discount rate minus 1 point, so these are inputs, not always what is used.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+            <table className="w-full min-w-[480px] border-collapse text-sm">
+              <caption className="sr-only">Terminal growth rate, ticker count and example tickers for each of {TAG_COUNT} sub-sector tags</caption>
+              <thead>
+                <tr className="border-b border-line bg-surface2 text-left font-mono text-xs uppercase tracking-wider text-muted">
+                  <th scope="col" className="px-3 py-2 font-normal">Sub-sector</th>
+                  <th scope="col" className="px-3 py-2 text-right font-normal">Long-run growth</th>
+                  <th scope="col" className="px-3 py-2 text-right font-normal">Tickers</th>
+                  <th scope="col" className="px-3 py-2 font-normal">Examples</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SUBSECTORS.map((s) => (
+                  <tr key={s.tag} className="border-b border-line transition-colors last:border-0 hover:bg-surface2">
+                    <th scope="row" className="px-3 py-2 text-left font-normal">{tagLabel(s.tag)}</th>
+                    <td className="num px-3 py-2 text-right">{s.g.toFixed(1)}%</td>
+                    <td className="num px-3 py-2 text-right">{s.n}</td>
+                    <td className="num px-3 py-2 text-muted">{s.ex.join(', ')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          </Reveal>
+        </section>
+
+        <section className="wrap pt-16">
+          <div className="flex flex-wrap gap-3">
+            <a href={APP_URL} className="btn-primary">Open the live demo</a>
+            <a href={GH_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost">An earlier version in code</a>
+            <Link href="/" className="btn-ghost">Back to overview</Link>
           </div>
         </section>
       </main>
