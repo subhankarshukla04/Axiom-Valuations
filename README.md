@@ -1,278 +1,83 @@
 # Axiom
 
-An equity research tool built around one principle: every assumption should
-be legible before the headline is trusted.
+Axiom works out what a US company might be worth. You type a ticker, it pulls the company's financials from Yahoo Finance, runs a valuation and shows a fair value per share next to the market price, with a low, middle and high case.
 
-Combines multiples-based valuation, DCF, and analyst consensus with a small
-machine-learning correction layer trained on prior prediction errors. Every
-numeric assumption is either a peer-comp computation or an entry in the
-`HARDCODED_VALUES.md` inventory with a stated phase-out plan. The intended
-user is an analyst who wants to read each assumption before relying on the
-output.
+The website is at [axiom-valuation.vercel.app](https://axiom-valuation.vercel.app). This repo has the Flask app that does the maths.
 
-> **What this is, and what it isn't.**
-> Axiom is a research aid, not a quantitative alpha system and not a
-> regulated valuation product. The headline value combines (a) hand-curated
-> sub-sector multiples and blend weights stored in `valuation/config/*.json`,
-> (b) a DCF engine using Damodaran-style synthetic credit spreads, and
-> (c) a small GBM correction (`ml/calibrator.py`) trained on ~1,650 prior
-> predictions. Most of the output's variance comes from the hand-curated
-> tables, not the ML layer. Outputs should be read as one input among
-> several, not as a forecast or a recommendation.
->
-> See `HARDCODED_VALUES.md` for the full inventory of hand-set constants
-> and the phased plan to replace them with live peer-comp estimates.
+## Read this first
 
-## What it does
+- **Valuing a company fails on a fresh install right now.** `requirements.txt` pins `yfinance==0.2.40`, and Yahoo no longer returns data to that version. The app starts and the pages load, but adding a ticker ends in an error. A direct call with yfinance 1.9.0 did return data, but Yahoo rate limited me before I could check the whole app on it, so I haven't changed the pin.
+- **Only run it on your own computer.** There is a login page, but the pages and API routes don't check it, so anyone who can open the app can edit or delete companies. The first start also creates an account with the username `admin` and password `admin`, and debug mode is on.
+- It is a research project. Please don't treat a number from it as investment advice.
 
-1. **Add a ticker.** Enter any US-listed equity. The app pulls financials from Yahoo Finance.
-2. **Run valuation.** One click runs a 10-year DCF alongside a comparable-company analysis.
-3. **See the result.** Per-share value with a **bear / base / bull range** (Phase 4 driver-based perturbation: WACC ±100bp, terminal growth ±100bp, Y1 growth ±25%), upside/downside to current price, and a directional read.
+## How it gets to a number
 
-No account or paid data feed required.
+1. It sorts the company into a type (stable, growth, cyclical, distressed and so on) and, for 285 tickers, a more specific sub-sector.
+2. It runs a 10-year discounted cash flow (DCF), which adds up the cash the company should make and converts it to today's money.
+3. It also prices the company on two market multiples, EV/EBITDA and P/E.
+4. It blends the three. The weights depend on the type of company and are in `valuation/config/blend_weights.json`:
 
-## Codebase layout (Phase 1)
+| Type | DCF | EV/EBITDA | P/E |
+|---|---|---|---|
+| Stable value | 45% | 30% | 25% |
+| Stable value, low growth | 20% | 55% | 25% |
+| Growth tech | 40% | 35% | 25% |
+| Hypergrowth | 20% | 50% | 30% |
+| Cyclical | 35% | 45% | 20% |
+| Distressed | 0% | 60% | 40% |
+| Story stock | 15% | 0% | 85% |
 
-- `valuation/` — heuristic / multiples-based layer. Sub-sector tagging,
-  comparable multiples, blend weights, analyst anchoring, sector-specific
-  valuation models (banks → P/B, REITs → P/FFO, utilities → DDM, SaaS → R40).
-  **Every numeric assumption here is hand-picked**; see `HARDCODED_VALUES.md`.
-- `ml/` — actually-learned-from-data layer. The GBM correction model
-  (`calibrator.py`), the walk-forward trainer (`walk_forward.py`), the
-  prediction logger (`log.py`), the historical regression backtest
-  (`backtest.py`), and the live monitor.
-- `valuation_engine.py` — single import surface re-exporting both layers.
-- `HARDCODED_VALUES.md` — the inventory.
+5. A correction adjusts the price. It is meant to come from a small machine learning model, but on a fresh install this step does nothing (see the weak spots below).
+6. A last check catches extreme answers. If the price is more than 4 times the analyst target or less than a quarter of it, it gets pulled back near the target.
 
----
+The low and high cases rerun the DCF with a discount rate and long-term growth rate 1 percentage point either way, and first-year growth 25% lower or higher.
 
-## How the Valuation Works
+Some companies don't suit a DCF, so they skip steps 2 to 4 and get their own method:
 
-### The DCF Model
+| Company | Method |
+|---|---|
+| Banks, property and casualty insurers | Price to book value |
+| REITs | Price to funds from operations |
+| Regulated utilities | Dividend yield |
+| Some software companies | Multiple of revenue, higher when growth is faster |
+| Health insurers | Multiple of earnings |
+| Loss-making growth, crypto-linked and non-USD reporters | A fixed discount to the analyst target |
 
-The core is a 10-year discounted cash flow. Here's what it actually calculates:
+## Where it's weak
 
-**Free Cash Flow Projection**
-```
-FCF = EBITDA × (1 - Tax Rate) - CapEx - Change in Working Capital
-```
+- The last row of that table is really the analysts' number with a haircut, and so are the prices caught by the check in step 6.
+- A lot of the constants are hand-picked. `HARDCODED_VALUES.md` lists them.
+- The machine learning correction isn't working. I saved the model with scikit-learn 1.8.0 and `requirements.txt` pins an older version, so it fails to load. The backup table it should fall back to isn't in this repo either, and the price goes through unchanged.
 
-The model projects FCF for 10 years using a multi-stage growth approach:
-- Years 1-3: Current growth rate (from recent financials)
-- Years 4-7: Growth fades toward industry average
-- Years 8-10: Growth converges to terminal rate (2-3%)
+## What else is in the app
 
-**WACC Calculation**
+You can save scenarios, copy and compare them, and try different macro settings. Every change to an assumption is logged and can be rolled back. Results export to CSV, Excel and PDF, and `/heuristics` shows the rules the engine is using.
 
-Weighted Average Cost of Capital uses CAPM for equity:
-```
-Cost of Equity = Risk-Free Rate + Beta × Market Risk Premium
-```
-
-For cost of debt, we use Damodaran's synthetic credit rating approach instead of a hardcoded spread. The model calculates interest coverage ratio (EBIT / Interest Expense) and maps it to a credit spread:
-
-| Coverage Ratio | Implied Rating | Spread |
-|----------------|----------------|--------|
-| > 8.5 | AAA | 0.60% |
-| > 6.5 | AA | 0.90% |
-| > 5.5 | A+ | 1.10% |
-| > 4.25 | A | 1.40% |
-| > 3.0 | A- | 1.60% |
-| > 2.5 | BBB | 2.00% |
-| > 2.0 | BB+ | 2.40% |
-| > 1.5 | BB | 2.75% |
-| > 1.25 | B+ | 3.25% |
-| > 0.8 | B | 4.00% |
-| < 0.8 | CCC/D | 7-15% |
-
-This means a company with strong interest coverage gets a lower cost of debt automatically, without a hand-set spread assumption.
-
-**Terminal Value**
-
-Gordon Growth Model with a sanity cap:
-```
-Terminal Value = FCF_Year10 × (1 + g) / (WACC - g)
-```
-
-Terminal growth is capped at the lower of 3% or (WACC - 1%). This prevents the model from producing infinite values when growth approaches WACC.
-
-**Enterprise Value to Equity**
-```
-Equity Value = Enterprise Value - Net Debt + Cash
-Price per Share = Equity Value / Shares Outstanding
-```
-
-### Comparable Company Analysis
-
-The model also calculates implied value from trading multiples:
-
-- **EV/EBITDA**: Enterprise value implied by peer EBITDA multiples
-- **P/E Ratio**: Market cap implied by peer P/E multiples
-
-These provide sanity checks on the DCF output.
-
----
-
-## The ML Calibration Layer
-
-Raw DCF models systematically misprice certain types of companies. A model that works for Microsoft will fail for Tesla. The calibration layer fixes this.
-
-### Sub-Sector Tagging
-
-Instead of broad sectors like "Technology" or "Financials," we classify companies into 60+ sub-categories:
-
-| Category | Examples | Why It Matters |
-|----------|----------|----------------|
-| `fabless_semi` | NVDA, AMD, AVGO | High margins, growth premiums |
-| `IDM_semi` | INTC, STM | Lower multiples, capex-heavy |
-| `security_cloud` | CRWD, ZS, PANW | ARR-driven, ignore current EBITDA |
-| `commercial_bank` | JPM, BAC, WFC | Use P/B, not DCF |
-| `utility_regulated` | NEE, DUK, SO | Dividend yield model |
-| `story_auto` | TSLA, RIVN | Growth narrative, not fundamentals |
-
-Each sub-sector gets tuned EBITDA multiples and blend weights.
-
-### Company Classification
-
-Beyond sector, the model classifies each company's financial profile:
-
-- **High-growth**: Revenue growing >20%, may have negative EBITDA. Weight toward revenue multiples.
-- **Mature**: Stable margins, predictable FCF. Standard DCF works.
-- **Turnaround**: Margins expanding from low base. Project recovery.
-- **Distressed**: Negative EBITDA, high leverage. Value optionality.
-
-### EBITDA Normalization
-
-Real-world EBITDA is messy:
-- Biotech companies have negative EBITDA by design
-- Cyclical companies have EBITDA that swings wildly with the cycle
-- One-time charges distort trailing figures
-
-The model normalizes EBITDA by:
-1. Adjusting for R&D capitalization in high-growth tech
-2. Using mid-cycle margins for cyclicals
-3. Excluding one-time restructuring charges
-
-### Blend Weight Optimization
-
-The final fair value is a weighted blend of:
-- DCF value
-- EV/EBITDA implied value
-- P/E implied value
-- Analyst consensus (when available)
-
-Weights vary by company type:
-- Mature companies: 50% DCF, 25% comps, 25% analyst
-- High-growth: 20% DCF, 40% comps, 40% analyst (terminal value dominates DCF, so reduce weight)
-- Banks: 100% P/B model (DCF doesn't work for financial institutions)
-
-### The Calibration Model
-
-On top of all the above, an XGBoost model trained on historical prediction errors applies a final adjustment. Features include:
-- Sub-sector tag
-- Growth rate
-- Margin profile
-- Size (market cap)
-- Momentum (price vs. 200-day MA)
-
-This catches systematic biases the rule-based adjustments miss.
-
----
-
-## Audit trail and discipline
-
-Built so an analyst can answer "where did this number come from" for any input, and a reviewer can see what has been changed and by whom.
-
-**Assumption-change log.** Every input edit logs field, old value, new value, user, timestamp, change reason, and a materiality flag that auto-triggers on any numeric move greater than 10%. Filterable by date, by user, by material-only. Supports rollback. The workpaper trail lives inside the model, not next to it. (`audit_service.py`)
-
-**Constants inventory.** Every hand-set constant is documented in `HARDCODED_VALUES.md` with file path, line number, what it gates, and which phase replaces it through peer-implied calibration, backtest deltas, or panel regression. About 600 constants today; most are scheduled for retirement.
-
-**Explicit exclusions.** ROE, ROIC, D/E, and Altman Z are not surfaced in the UI even when the data layer computes them. The yfinance inputs are not reliable enough to publish these without misleading the reader. The system refuses to display before it guesses.
-
-**Non-blending rule.** Comparable multiples sit next to the DCF as context, never folded into the headline. There is no silent re-weighting between methods. The headline value means what it says.
-
----
-
-## Blind Test Results
-
-The model was validated on 76 companies across all sectors. The test was blind: prices were hidden during model tuning.
-
-| Metric | Result |
-|--------|--------|
-| Mean Absolute Error | 29% |
-| Median Error | 22% |
-| Within 25% of price | 52% of companies |
-| Correct direction | 71% |
-
-**Where it works well:**
-- Mature tech (MSFT, AAPL, GOOGL) — stable margins, predictable FCF
-- Consumer staples — mean reversion works
-- Industrials — cyclical normalization helps
-- Banks — P/B model is appropriate
-
-**Where it struggles:**
-- Pre-revenue biotech — no earnings to model
-- Meme stocks — fundamentals don't drive price
-- Chinese ADRs — regulatory discount is hard to quantify
-
----
-
-## Quickstart
+## Run it
 
 ```bash
-git clone https://github.com/subhankarshukla04/axiom.git
-cd axiom
+git clone https://github.com/subhankarshukla04/Axiom-Valuations.git
+cd Axiom-Valuations
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# Configure database (PostgreSQL or SQLite)
-cp .env.example .env
-# Edit .env with your database credentials
-
 python app.py
-# Open http://localhost:5000
 ```
 
-**Adding a company:**
-1. Click the search icon in the toolbar
-2. Enter a ticker (e.g., AAPL)
-3. Click "Add & Value"
-4. View results in the valuation modal
+Then open http://localhost:5002. It uses SQLite by default and starts with no companies in it. If you want PostgreSQL or the optional API keys, copy `.env.example` to `.env` and edit it. That file is set to PostgreSQL, so copying it without a database running will stop the app from working.
 
----
+## Where things are
 
-## Tech Stack
+| Path | What it is |
+|---|---|
+| `app.py` | The Flask app and its main routes |
+| `valuation_professional.py` | Runs a valuation from start to finish |
+| `valuation/` | The DCF, the multiples, the special methods and the config files |
+| `ml/` | Training and checking the correction model |
+| `data_layer/` | Fetches data from SEC EDGAR, FRED, Finnhub and FMP |
+| `axiom-site/` | The website |
+| `CODEBASE_AUDIT.md` | My notes from May 2026 on what is messy in here |
 
-| Component | Technology |
-|-----------|------------|
-| Backend | Flask, Python 3.11 |
-| Database | PostgreSQL (SQLite fallback) |
-| Data | Yahoo Finance |
-| ML | XGBoost, NumPy |
-| Frontend | Vanilla JS, CSS |
+`valuation_app-main/` is an old copy that I haven't cleaned up yet.
 
----
-
-## Files
-
-```
-app.py                    Flask app, API routes
-valuation_engine.py       Calibration and alternative-model orchestration
-valuation_professional.py DCF detail (WACC, scenarios, ML hookup)
-valuation_service.py      Orchestration, DB persistence
-audit_service.py          Assumption-change audit trail
-ib_valuation_framework.py Archetype classification and IB-style adjustments
-data_integrator.py        Yahoo Finance data fetch
-realtime_price_service.py Daily price updates
-config.py                 Environment config
-models.py                 Pydantic schemas
-valuation/                Tagging, peer comps, scenarios, alt models, config tables
-ml/                       Calibration, walk-forward trainer, backtest, monitor
-static/                   CSS, JavaScript
-templates/                HTML
-```
-
----
-
-## License
-
-MIT
+Built by [Subhankar Shukla](https://subhankarshukla.com).
