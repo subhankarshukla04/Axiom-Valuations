@@ -17,9 +17,9 @@ const CALLS = [
     who: 'A bank',
     tags: 'commercial_bank, invest_bank',
     looks: 'a steady compounder with a fat margin and a dividend. Every screen wants to DCF it.',
-    routes: 'Priced on price-to-book, not a DCF.',
+    routes: 'Priced on earnings (P/E), not a DCF.',
     because:
-      'Deposits are not debt, loans are not capex, and free cash flow has no clean meaning when the balance sheet is the business. A DCF on a bank gives a confident, wrong number. Banks are priced on P/B instead.',
+      'Deposits are not debt, loans are not capex, and free cash flow has no clean meaning when the balance sheet is the business. A DCF on a bank gives a confident, wrong number. Banks are priced on P/E instead, because Axiom does not store book value.',
   },
   {
     who: 'Intel',
@@ -48,7 +48,7 @@ export default function ArchetypesPage() {
           <p className="eyebrow mb-5"><span aria-hidden className="eyebrow-rule" />Archetypes</p>
           <h1 className="max-w-3xl text-[2.4rem] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-6xl">Different businesses get different math.</h1>
           <p className="mt-6 max-w-prose text-lg leading-relaxed text-muted">
-            Before Axiom discounts a single cash flow, it decides what kind of company it is looking at. A bank gets price-to-book. A REIT gets price-to-FFO.
+            Before Axiom discounts a single cash flow, it decides what kind of company it is looking at. A bank gets price-to-earnings. A REIT gets price-to-FFO.
             Utilities get a dividend model. The sorting is the part most tools skip, and the part where one wrong call changes the answer most.
           </p>
           <dl className="mt-10 grid max-w-2xl grid-cols-3 divide-x divide-line border border-line bg-surface">
@@ -83,7 +83,7 @@ export default function ArchetypesPage() {
           <Reveal>
           <SectionHead n="02" label={`All ${TAG_COUNT} tags`} id="table-h" title="Terminal growth by sub-sector" />
           <p className="-mt-6 mb-6 max-w-prose leading-relaxed text-muted">
-            Rates come from the repo&apos;s terminal growth config. Any tag without a rate falls back to {DEFAULT_G.toFixed(1)}%. The DCF then caps the rate at the lower
+            Rates come from the app&apos;s terminal growth config. Any tag without a rate falls back to {DEFAULT_G.toFixed(1)}%. The DCF then caps the rate at the lower
             of 3% and the discount rate minus 1 point, so these are inputs, not always what is used.
           </p>
           <div className="overflow-x-auto rounded-lg border border-line bg-surface">
@@ -115,7 +115,7 @@ export default function ArchetypesPage() {
         <section className="wrap pt-16">
           <div className="flex flex-wrap gap-3">
             <a href={APP_URL} className="btn-primary">Open the live demo</a>
-            <a href={GH_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost">The router in code</a>
+            <a href={GH_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost">An earlier version in code</a>
             <Link href="/" className="btn-ghost">Back to overview</Link>
           </div>
         </section>

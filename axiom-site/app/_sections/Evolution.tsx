@@ -1,4 +1,3 @@
-import { GH_URL } from '../_lib/site'
 import { Reveal } from '../_components/Reveal'
 import { SectionHead } from '../_components/SectionHead'
 import { Pill } from '../_components/Pill'
@@ -82,11 +81,7 @@ export function Evolution() {
           <ul className="space-y-3">
             {READ.map(([t, b], i) => (<li key={String(i)}><span className="font-semibold text-ink">{t} </span>{b}</li>))}
           </ul>
-          <p>
-            <a href={GH_URL} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-ink">
-              Full numbers and every review objection are in the repo.
-            </a>
-          </p>
+          <p>The code on GitHub is an earlier version, so these test files are not in it yet.</p>
         </Stage>
         <Stage date="Nov 2026" tag="v6" last title="v6: read it like a bank reviewer would">
           <p>The ranking was fixed, but the headline numbers still looked wrong. 10 of the 12 samples sat more than 10% below their price and AT&amp;T showed +100%. So I went through the valuation the way a reviewer at a bank would, and found the causes in the plumbing, not the stocks.</p>

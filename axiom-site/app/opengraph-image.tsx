@@ -10,7 +10,7 @@ export default function Image() {
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 96, background: '#0A0E14', color: '#4C8DFF' }}>
         <div style={{ fontSize: 36, letterSpacing: 8, fontWeight: 700 }}>AXIOM</div>
         <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.08, marginTop: 40, color: '#E7ECF3' }}>Value any US stock. See every assumption.</div>
-        <div style={{ fontSize: 30, marginTop: 40, color: '#8A94A6' }}>10-year DCF. Bear, base and bull. Open source.</div>
+        <div style={{ fontSize: 30, marginTop: 40, color: '#8A94A6' }}>10-year DCF. Bear, base and bull. Free demo.</div>
       </div>
     ),
     size,

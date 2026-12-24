@@ -40,7 +40,7 @@ export function SiteFooter() {
           <p className="font-mono text-xs">Data: Yahoo Finance.</p>
         </div>
         <ul className="space-y-2 sm:text-right">
-          <li><a href={GH_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 transition-colors hover:text-accent">Open source on GitHub</a></li>
+          <li><a href={GH_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 transition-colors hover:text-accent">Earlier version on GitHub</a></li>
           <li>
             Built by{' '}
             <a href={PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 transition-colors hover:text-accent">Subhankar Shukla</a>

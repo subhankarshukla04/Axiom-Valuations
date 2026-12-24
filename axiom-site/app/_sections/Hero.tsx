@@ -16,7 +16,7 @@ export function Hero() {
         <div>
           <p className="eyebrow mb-5">
             <span aria-hidden className="eyebrow-rule" />
-            Open-source valuation
+            Stock valuation
           </p>
           <h1 className="text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] sm:text-6xl">
             Value any US stock. <span className="text-accent">See every assumption.</span>
